@@ -1,0 +1,31 @@
+workflows:
+  ios-release:
+    name: STUDY CORE iPhone and iPad
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: study-core-connect
+    environment:
+      flutter: 3.32.8
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: kr.studycore.studyCore
+    scripts:
+      - name: Resolve dependencies
+        script: flutter pub get --enforce-lockfile
+      - name: Verify Android question bank parity
+        script: python3 tools/verify_ios_assets.py
+      - name: Apply distribution profiles
+        script: xcode-project use-profiles
+      - name: Verify
+        script: flutter analyze && flutter test
+      - name: Archive
+        script: flutter build ipa --release --build-number=$BUILD_NUMBER --export-options-plist=/Users/builder/export_options.plist
+      - name: Verify signed IPA content
+        script: python3 tools/verify_ios_assets.py build/ios/ipa/*.ipa
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
